@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Snake Game - Priya</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <!-- Bootstrap CSS -->
+  <link
+    href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css"
+    rel="stylesheet"
+  />
+  <style>
+    body {
+      font-family: "Poppins", sans-serif;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(120deg, rgb(255,0,80), rgb(0,140,255), rgb(0,255,180));
+      background-size: 400% 400%;
+      animation: rgbFlow 10s ease infinite;
+    }
+
+    @keyframes rgbFlow {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .game-wrapper {
+      max-width: 900px;
+      width: 100%;
+    }
+
+    .game-card {
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
+      background: #111827;
+      color: #f9fafb;
+    }
+
+    .game-header {
+      padding: 20px 30px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .game-title {
+      font-size: 1.7rem;
+      font-weight: 600;
+    }
+
+    .badge-soft {
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.8rem;
+    }
+
+    .score-board span {
+      margin-right: 15px;
+    }
+
+    .score-label {
+      font-size: 0.9rem;
+      opacity: 0.8;
+    }
+
+    .score-value {
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+
+    .game-body {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      padding: 20px;
+      gap: 20px;
+    }
+
+    @media (max-width: 768px) {
+      .game-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .game-canvas-wrapper {
+      background: radial-gradient(circle at top left, #1f2937, #020617);
+      border-radius: 16px;
+      padding: 16px;
+      position: relative;
+    }
+
+    canvas {
+      background: #020617;
+      border-radius: 12px;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .status-overlay {
+      position: absolute;
+      inset: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .status-message {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 16px;
+      padding: 16px 24px;
+      text-align: center;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+    }
+
+    .status-message h3 {
+      margin: 0 0 4px;
+      font-size: 1.2rem;
+    }
+
+    .status-message p {
+      margin: 0;
+      font-size: 0.9rem;
+      opacity: 0.85;
+    }
+
+    .game-info {
+      background: #020617;
+      border-radius: 16px;
+      padding: 18px;
+      border: 1px solid rgba(148, 163, 184, 0.3);
+    }
+
+    .game-info h5 {
+      font-size: 1.1rem;
+      margin-bottom: 8px;
+    }
+
+    .game-info small {
+      opacity: 0.85;
+    }
+
+    .control-keys span {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid rgba(148, 163, 184, 0.6);
+      margin-right: 6px;
+      margin-bottom: 6px;
+      font-size: 0.9rem;
+    }
+
+    .btn-play {
+      border-radius: 999px;
+      padding-inline: 22px;
+    }
+  </style>
+</head>
+<body>
+  <div class="game-wrapper container">
+    <div class="game-card">
+      <!-- HEADER -->
+      <div class="game-header">
+        <div>
+          <div class="game-title">Snake Game</div>
+          <div class="badge-soft mt-1">HTML • CSS • JavaScript • Bootstrap</div>
+        </div>
+        <div class="d-flex align-items-center gap-3 score-board">
+          <div>
+            <div class="score-label">Score</div>
+            <div class="score-value" id="score">0</div>
+          </div>
+          <div>
+            <div class="score-label">High Score</div>
+            <div class="score-value" id="highScore">0</div>
+          </div>
+          <button class="btn btn-light btn-sm btn-play" id="btnStart">
+            ▶ Start / Restart
+          </button>
+        </div>
+      </div>
+
+      <!-- BODY -->
+      <div class="game-body">
+        <!-- Canvas Area -->
+        <div class="game-canvas-wrapper">
+          <canvas id="gameCanvas" width="400" height="400"></canvas>
+
+          <!-- Status Message (Game Over / Press Start) -->
+          <div class="status-overlay" id="statusOverlay">
+            <div class="status-message">
+              <h3>Press Start to Play</h3>
+              <p>Use arrow keys (↑ ↓ ← →) to control the snake</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Info / Instructions -->
+        <div class="game-info">
+          <h5>How to Play</h5>
+          <small>
+            <ul class="mb-2">
+              <li>Press <b>Start / Restart</b> button to begin the game.</li>
+              <li>Move the snake using keyboard arrow keys.</li>
+              <li>Eat the food (●) to grow and increase your score.</li>
+              <li>Don't hit the wall or your own body – game over!</li>
+            </ul>
+          </small>
+
+          <h6 class="mt-3 mb-1">Controls</h6>
+          <div class="control-keys mb-2">
+            <span>↑</span><span>↓</span><span>←</span><span>→</span>
+          </div>
+          <small class="text-secondary">
+            Tip: The game speed is slightly fast,
+            <b>so I can easily change the timing</b> logic, colours, and speed, and explain how they work.
+          </small>
+        </div>
+      </div>
+
+      <!-- FOOTER -->
+      <div class="text-center py-2" style="font-size: 0.85rem; opacity: 0.8;">
+        Made with by Priya
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Canvas setup
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const scoreEl = document.getElementById("score");
+    const highScoreEl = document.getElementById("highScore");
+    const btnStart = document.getElementById("btnStart");
+    const statusOverlay = document.getElementById("statusOverlay");
+
+    const gridSize = 20; // 20px per cell
+    const tileCount = canvas.width / gridSize; // 400/20 = 20
+
+    let snake = [];
+    let snakeLength = 3;
+    let snakeDir = { x: 1, y: 0 }; // initially right
+    let food = { x: 10, y: 10 };
+    let score = 0;
+    let highScore = 0;
+    let gameInterval = null;
+    let running = false;
+
+    function resetGame() {
+      snake = [];
+      snakeLength = 3;
+      snakeDir = { x: 1, y: 0 };
+      score = 0;
+      scoreEl.textContent = score;
+
+      const startX = Math.floor(tileCount / 2);
+      const startY = Math.floor(tileCount / 2);
+      for (let i = 0; i < snakeLength; i++) {
+        snake.push({ x: startX - i, y: startY });
+      }
+
+      placeFood();
+      running = true;
+      hideStatus();
+    }
+
+    function placeFood() {
+      let newFood;
+      let isOnSnake;
+      do {
+        isOnSnake = false;
+        newFood = {
+          x: Math.floor(Math.random() * tileCount),
+          y: Math.floor(Math.random() * tileCount),
+        };
+        for (let part of snake) {
+          if (part.x === newFood.x && part.y === newFood.y) {
+            isOnSnake = true;
+            break;
+          }
+        }
+      } while (isOnSnake);
+      food = newFood;
+    }
+
+    function gameLoop() {
+      if (!running) return;
+      update();
+      draw();
+    }
+
+    function update() {
+      const head = { x: snake[0].x + snakeDir.x, y: snake[0].y + snakeDir.y };
+
+      if (head.x < 0 || head.x >= tileCount || head.y < 0 || head.y >= tileCount) {
+        gameOver();
+        return;
+      }
+
+      for (let part of snake) {
+        if (head.x === part.x && head.y === part.y) {
+          gameOver();
+          return;
+        }
+      }
+
+      snake.unshift(head);
+
+      if (head.x === food.x && head.y === food.y) {
+        score++;
+        scoreEl.textContent = score;
+        if (score > highScore) {
+          highScore = score;
+          highScoreEl.textContent = highScore;
+        }
+        snakeLength++;
+        placeFood();
+      } else {
+        while (snake.length > snakeLength) {
+          snake.pop();
+        }
+      }
+    }
+
+    function drawGrid() {
+      ctx.strokeStyle = "#111827";
+      ctx.lineWidth = 1;
+      for (let i = 0; i < tileCount; i++) {
+        ctx.beginPath();
+        ctx.moveTo(i * gridSize, 0);
+        ctx.lineTo(i * gridSize, canvas.height);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, i * gridSize);
+        ctx.lineTo(canvas.width, i * gridSize);
+        ctx.stroke();
+      }
+    }
+
+    function draw() {
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      drawGrid();
+
+      ctx.fillStyle = "#f97316";
+      ctx.beginPath();
+      ctx.arc(
+        food.x * gridSize + gridSize / 2,
+        food.y * gridSize + gridSize / 2,
+        gridSize / 2 - 3,
+        0,
+        Math.PI * 2
+      );
+      ctx.fill();
+
+      snake.forEach((part, index) => {
+        ctx.fillStyle = index === 0 ? "#22c55e" : "#16a34a";
+        const x = part.x * gridSize;
+        const y = part.y * gridSize;
+        ctx.beginPath();
+        ctx.roundRect(x + 2, y + 2, gridSize - 4, gridSize - 4, 6);
+        ctx.fill();
+
+        if (index === 0) {
+          ctx.fillStyle = "#022c22";
+          const eyeSize = 3;
+          ctx.beginPath();
+          ctx.arc(x + gridSize / 2 - 4, y + gridSize / 2 - 3, eyeSize, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.arc(x + gridSize / 2 + 4, y + gridSize / 2 - 3, eyeSize, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    function gameOver() {
+      running = false;
+      showStatus("Game Over", "Press Start / Restart to play again.");
+    }
+
+    function showStatus(title, message) {
+      statusOverlay.style.display = "flex";
+      statusOverlay.querySelector("h3").textContent = title;
+      statusOverlay.querySelector("p").textContent = message;
+    }
+
+    function hideStatus() {
+      statusOverlay.style.display = "none";
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (!running) return;
+      const key = e.key;
+      if (key === "ArrowUp" && snakeDir.y !== 1) snakeDir = { x: 0, y: -1 };
+      else if (key === "ArrowDown" && snakeDir.y !== -1) snakeDir = { x: 0, y: 1 };
+      else if (key === "ArrowLeft" && snakeDir.x !== 1) snakeDir = { x: -1, y: 0 };
+      else if (key === "ArrowRight" && snakeDir.x !== -1) snakeDir = { x: 1, y: 0 };
+    });
+
+    btnStart.addEventListener("click", () => {
+      resetGame();
+    });
+
+    gameInterval = setInterval(gameLoop, 300);
+    draw();
+  </script>
+</body>
+</html>
